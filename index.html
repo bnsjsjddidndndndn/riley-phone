@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Phone</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --ink: #17251d;
+        --ink-soft: #43554a;
+        --card: #f2f7f3;
+        --ring: #dce8de;
+        --green: #14743c;
+        --green-press: #0f5c2f;
+        --green-ink: #ffffff;
+        --red: #c62828;
+        --red-press: #9e1f1f;
+        --amber-bg: #fff4d6;
+        --amber-ink: #6b4e00;
+        --live-bg: #e2f4e5;
+        --live-ink: #14532d;
+        --live-dot: #1d9e4b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101613;
+          --ink: #f2f6f3;
+          --ink-soft: #b9c8be;
+          --card: #1a2420;
+          --ring: #2c3d33;
+          --green: #1d9e4b;
+          --green-press: #17803d;
+          --amber-bg: #3a2f10;
+          --amber-ink: #ffd97a;
+          --live-bg: #14301c;
+          --live-ink: #9be3ab;
+          --live-dot: #3ecf6e;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-text-size-adjust: 100%;
+        overscroll-behavior: none;
+      }
+      button { font: inherit; cursor: pointer; }
+
+      /* ---------- Home (pre-call) ---------- */
+      #home-view {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 32px 22px calc(32px + env(safe-area-inset-bottom));
+        gap: 0;
+      }
+      .avatar {
+        width: 104px; height: 104px;
+        border-radius: 50%;
+        background: var(--card);
+        border: 3px solid var(--ring);
+        display: grid; place-items: center;
+        font-size: 46px; font-weight: 800;
+        color: var(--green);
+        margin-bottom: 18px;
+      }
+      @media (prefers-color-scheme: dark) { .avatar { color: var(--live-dot); } }
+      h1 {
+        font-size: 34px; line-height: 1.1; font-weight: 800;
+        letter-spacing: -0.02em; margin: 0 0 10px;
+      }
+      .sub {
+        font-size: 18px; line-height: 1.45; color: var(--ink-soft);
+        max-width: 340px; margin: 0 0 36px;
+      }
+      #call-btn {
+        display: flex; align-items: center; justify-content: center; gap: 14px;
+        width: min(100%, 400px);
+        min-height: 92px;
+        padding: 20px 24px;
+        border: none;
+        border-radius: 20px;
+        background: var(--green);
+        color: var(--green-ink);
+        font-size: 30px; font-weight: 800; letter-spacing: -0.01em;
+        box-shadow: 0 10px 24px rgba(20, 116, 60, 0.28);
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      #call-btn:active { background: var(--green-press); transform: scale(0.99); }
+      #call-btn:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+      #call-btn svg { flex: 0 0 auto; }
+      .hint {
+        margin: 22px 0 0; font-size: 15px; line-height: 1.5;
+        color: var(--ink-soft); max-width: 320px;
+      }
+      #error-box {
+        display: none;
+        margin-top: 24px; width: min(100%, 400px);
+        background: var(--amber-bg); color: var(--amber-ink);
+        border-radius: 14px; padding: 16px 18px;
+        font-size: 16px; line-height: 1.5; text-align: left;
+      }
+      #error-box.show { display: block; }
+      #error-box strong { display: block; margin-bottom: 4px; }
+
+      /* ---------- In call ---------- */
+      #call-view {
+        display: none;
+        height: 100dvh;
+        flex-direction: column;
+        background: #000;
+      }
+      #call-view.on { display: flex; }
+      #status-bar {
+        flex: 0 0 auto;
+        display: flex; align-items: center; justify-content: center; gap: 9px;
+        padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+        background: var(--bg); color: var(--ink);
+        font-size: 17px; font-weight: 700;
+      }
+      #status-dot {
+        width: 11px; height: 11px; border-radius: 50%;
+        background: #d99a00; flex: 0 0 auto;
+      }
+      #status-bar.live #status-dot { background: var(--live-dot); }
+      #video-wrap { flex: 1 1 auto; min-height: 0; position: relative; background: #000; }
+      #remote-video {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        object-fit: cover;
+        background: #000;
+      }
+      #local-wrap {
+        position: absolute;
+        right: 12px; bottom: 12px;
+        width: 27%; max-width: 150px; min-width: 84px;
+        aspect-ratio: 3 / 4;
+        border-radius: 12px;
+        border: 2px solid rgba(255, 255, 255, 0.55);
+        background: #111;
+        overflow: hidden;
+      }
+      #local-video {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        object-fit: cover;
+        background: #111;
+      }
+      #cam-off {
+        display: none;
+        position: absolute; inset: 0;
+        background: #1c1c1e;
+        color: #f5f5f5;
+        align-items: center; justify-content: center;
+        text-align: center;
+        padding: 10px;
+        font-size: 15px; font-weight: 700; line-height: 1.35;
+      }
+      #cam-off.show { display: flex; }
+      #end-bar {
+        flex: 0 0 auto;
+        background: var(--bg);
+        padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+        display: flex; flex-direction: column; align-items: center; gap: 10px;
+      }
+      #controls-row {
+        display: flex; gap: 10px;
+        width: min(100%, 400px);
+      }
+      .toggle-btn {
+        flex: 1 1 0;
+        display: flex; align-items: center; justify-content: center; gap: 9px;
+        min-height: 64px;
+        padding: 12px 10px;
+        border: 2px solid var(--ring);
+        border-radius: 16px;
+        background: var(--card);
+        color: var(--ink);
+        font-size: 20px; font-weight: 800;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      .toggle-btn:active { transform: scale(0.99); }
+      .toggle-btn:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+      .toggle-btn[aria-pressed="true"] {
+        background: var(--red);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.4);
+      }
+      .toggle-btn svg { flex: 0 0 auto; }
+      #end-btn {
+        display: flex; align-items: center; justify-content: center; gap: 11px;
+        width: min(100%, 400px);
+        min-height: 64px;
+        padding: 14px 22px;
+        border: none; border-radius: 16px;
+        background: var(--red); color: #fff;
+        font-size: 21px; font-weight: 800;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      #end-btn:active { background: var(--red-press); }
+      #end-btn:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main id="home-view">
+      <div class="avatar" aria-hidden="true">R</div>
+      <h1>Riley</h1>
+      <p class="sub">Tap the green button to video call Riley&rsquo;s tablet.</p>
+
+      <button id="call-btn" type="button" aria-label="Call Riley">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="6" width="13" height="12" rx="2.5" fill="currentColor"/>
+          <path d="M15 10.2 21 6.8v10.4L15 13.8v-3.6Z" fill="currentColor"/>
+        </svg>
+        Call Riley
+      </button>
+
+      <p class="hint">His tablet answers on its own &mdash; he doesn&rsquo;t need to tap anything. When you&rsquo;re done, you hang up from your side.</p>
+
+      <div id="error-box" role="alert">
+        <strong>The call couldn&rsquo;t start.</strong>
+        <span id="error-text">Check your internet connection, then tap Call Riley to try again.</span>
+      </div>
+    </main>
+
+    <section id="call-view" aria-label="Video call with Riley">
+      <div id="status-bar"><span id="status-dot" aria-hidden="true"></span><span id="status-text">Calling Riley&hellip;</span></div>
+      <div id="video-wrap">
+        <video id="remote-video" autoplay playsinline></video>
+        <div id="local-wrap">
+          <video id="local-video" autoplay playsinline muted></video>
+          <div id="cam-off" aria-hidden="true">Your camera is off</div>
+        </div>
+      </div>
+      <div id="end-bar">
+        <div id="controls-row">
+          <button id="mute-btn" class="toggle-btn" type="button" aria-pressed="false">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 14.6c1.9 0 3.4-1.5 3.4-3.4V6.6a3.4 3.4 0 1 0-6.8 0v4.6c0 1.9 1.5 3.4 3.4 3.4Z"/>
+              <path d="M18.4 10.6a6.4 6.4 0 0 1-12.8 0H4a8 8 0 0 0 7.2 7.9v2.3h1.6v-2.3A8 8 0 0 0 20 10.6h-1.6Z"/>
+            </svg>
+            <span id="mute-label">Mute</span>
+          </button>
+          <button id="camera-btn" class="toggle-btn" type="button" aria-pressed="false">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="2" y="6" width="13" height="12" rx="2.5" fill="currentColor"/>
+              <path d="M15 10.2 21 6.8v10.4L15 13.8v-3.6Z" fill="currentColor"/>
+            </svg>
+            <span id="camera-label">Camera on</span>
+          </button>
+          <button id="speaker-btn" class="toggle-btn" type="button" aria-pressed="false">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/>
+              <path d="M16.5 8.6a4.8 4.8 0 0 1 0 6.8M19 6a8.4 8.4 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span id="speaker-label">Speaker on</span>
+          </button>
+        </div>
+        <button id="end-btn" type="button" aria-label="End call">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 14.6c-3.5 0-7-1.4-9.5-3.9-.4-.4-.5-1-.3-1.6l.9-2.4c.2-.5.6-.8 1.1-.9l2.7-.2c.5 0 1 .3 1.2.8l.9 2c.2.4.1.9-.2 1.3l-.9 1.1c1 .8 2.1 1.3 3.1 1.5l1.1-.9c.4-.3.9-.4 1.3-.2l2 .9c.5.2.8.7.8 1.2l-.2 2.7c0 .5-.4.9-.9 1.1l-2.4.9c-.2.1-.4.1-.7.1Z" transform="rotate(135 12 12)"/>
+          </svg>
+          End call
+        </button>
+      </div>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1/dist/peerjs.min.js"></script>
+    <script>
+      // ============================================================
+      // CONFIG — the meeting point. This is the ONE place to change
+      // the number: Riley's Dashboard listens under this exact peer
+      // ID, and this page calls it.
+      var CALL_PEER_ID = 'riley-home-call-f2f4c8da9e54440b';
+      // How long to wait for Riley's tablet to answer before giving up.
+      var ANSWER_TIMEOUT_MS = 20000;
+      // ============================================================
+
+      var homeView = document.getElementById('home-view');
+      var callView = document.getElementById('call-view');
+      var callBtn = document.getElementById('call-btn');
+      var endBtn = document.getElementById('end-btn');
+      var muteBtn = document.getElementById('mute-btn');
+      var muteLabel = document.getElementById('mute-label');
+      var cameraBtn = document.getElementById('camera-btn');
+      var cameraLabel = document.getElementById('camera-label');
+      var speakerBtn = document.getElementById('speaker-btn');
+      var speakerLabel = document.getElementById('speaker-label');
+      var camOff = document.getElementById('cam-off');
+      var statusBar = document.getElementById('status-bar');
+      var statusText = document.getElementById('status-text');
+      var errorBox = document.getElementById('error-box');
+      var errorText = document.getElementById('error-text');
+      var remoteVideo = document.getElementById('remote-video');
+      var localVideo = document.getElementById('local-video');
+
+      var peer = null;
+      var mediaCall = null;
+      var localStream = null;
+      var state = 'idle'; // idle | starting | calling | live
+      var answerTimer = null;
+      var lastFailure = null; // 'unavailable' | 'timeout' | 'error' | null
+      var muted = false;
+      var cameraOff = false;
+      var speakerOff = false;
+
+      var MSG_UNAVAILABLE = 'Riley\u2019s tablet doesn\u2019t seem to be on \u2014 check it\u2019s open, then try again.';
+
+      function setStatus(text, live) {
+        statusText.textContent = text;
+        statusBar.classList.toggle('live', !!live);
+      }
+
+      function showError(msg) {
+        if (msg) errorText.textContent = msg;
+        errorBox.classList.add('show');
+      }
+      function hideError() { errorBox.classList.remove('show'); }
+
+      function showCallView() {
+        homeView.style.display = 'none';
+        callView.classList.add('on');
+      }
+      function showHomeView() {
+        callView.classList.remove('on');
+        homeView.style.display = '';
+      }
+
+      // ---- Caller toggles: track enable/disable ONLY. These never
+      // touch the peer connection, never renegotiate, never drop the call.
+      function reflectToggles() {
+        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+        muteLabel.textContent = muted ? 'Unmute' : 'Mute';
+        cameraBtn.setAttribute('aria-pressed', cameraOff ? 'true' : 'false');
+        cameraLabel.textContent = cameraOff ? 'Camera off' : 'Camera on';
+        camOff.classList.toggle('show', cameraOff);
+        speakerBtn.setAttribute('aria-pressed', speakerOff ? 'true' : 'false');
+        speakerLabel.textContent = speakerOff ? 'Speaker off' : 'Speaker on';
+      }
+
+      function toggleMute() {
+        if (!localStream) return;
+        muted = !muted;
+        localStream.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
+        reflectToggles();
+      }
+
+      function toggleCamera() {
+        if (!localStream) return;
+        cameraOff = !cameraOff;
+        localStream.getVideoTracks().forEach(function (t) { t.enabled = !cameraOff; });
+        reflectToggles();
+      }
+
+      // Speaker toggle: silences Riley's side on THIS side only, by
+      // muting the remote video element. Never touches the peer
+      // connection, never renegotiates, never affects the local stream.
+      function toggleSpeaker() {
+        speakerOff = !speakerOff;
+        remoteVideo.muted = speakerOff;
+        reflectToggles();
+      }
+
+      // Back to defaults (mic on, camera on, speaker on) so the next
+      // call starts clean.
+      function resetToggles() {
+        muted = false;
+        cameraOff = false;
+        speakerOff = false;
+        remoteVideo.muted = false;
+        reflectToggles();
+      }
+
+      function clearAnswerTimer() {
+        if (answerTimer) { clearTimeout(answerTimer); answerTimer = null; }
+      }
+
+      // Tear everything down and return to the Call Riley button state.
+      // failureMsg, when given, is shown in the home view's notice box.
+      function cleanupCall(failureMsg) {
+        clearAnswerTimer();
+        stopCallOpt();
+        if (mediaCall) {
+          try { mediaCall.close(); } catch (e) {}
+          mediaCall = null;
+        }
+        if (peer) {
+          try { peer.destroy(); } catch (e) {}
+          peer = null;
+        }
+        if (localStream) {
+          localStream.getTracks().forEach(function (t) {
+            try { t.stop(); } catch (e) {}
+          });
+          localStream = null;
+        }
+        remoteVideo.srcObject = null;
+        localVideo.srcObject = null;
+        resetToggles();
+        state = 'idle';
+        showHomeView();
+        if (failureMsg) showError(failureMsg);
+      }
+
+      function failCall(kind) {
+        lastFailure = kind;
+        cleanupCall(MSG_UNAVAILABLE);
+      }
+
+      /* ---- CALL OPTIMISATION ----------------------------------
+         Same treatment as the dashboard end: H.264 first (that is
+         what reaches hardware encoders), the video sender capped
+         at 1.5 Mbps / 30 fps with framerate protected under strain,
+         and a one-way step down to 480p if the outbound stream
+         shows sustained strain. It never steps back up mid-call.
+         window.__callOpt exposes the state for inspection. */
+      var callOpt = {
+        tuned: false, steppedDown: false, stepDownReason: null,
+        stepDownAt: null, polls: 0, strainStreak: 0,
+        lastFps: null, lastDropped: null, lastSent: null, history: []
+      };
+      window.__callOpt = callOpt;
+      var optStatsTimer = 0;
+      var optTuneTimers = [];
+      var optCall = null;
+
+      function preferH264(call) {
+        try {
+          var pc = call && call.peerConnection;
+          if (!pc || !pc.getTransceivers) return;
+          if (typeof RTCRtpSender === 'undefined' || !RTCRtpSender.getCapabilities) return;
+          var caps = RTCRtpSender.getCapabilities('video');
+          if (!caps || !caps.codecs || !caps.codecs.length) return;
+          var h264 = [], rest = [], i, c;
+          for (i = 0; i < caps.codecs.length; i++) {
+            c = caps.codecs[i];
+            if (c && /h264/i.test(c.mimeType || '')) h264.push(c); else rest.push(c);
+          }
+          if (!h264.length) return;
+          var prefs = h264.concat(rest);
+          var trs = pc.getTransceivers();
+          for (i = 0; i < trs.length; i++) {
+            var tr = trs[i];
+            if (!tr || typeof tr.setCodecPreferences !== 'function') continue;
+            var kind = null;
+            if (tr.sender && tr.sender.track) kind = tr.sender.track.kind;
+            else if (tr.receiver && tr.receiver.track) kind = tr.receiver.track.kind;
+            if (kind === 'video') { try { tr.setCodecPreferences(prefs); } catch (e) {} }
+          }
+        } catch (e) {}
+      }
+      function findVideoSender(call) {
+        try {
+          var pc = call && call.peerConnection;
+          if (!pc || !pc.getSenders) return null;
+          var senders = pc.getSenders();
+          for (var i = 0; i < senders.length; i++) {
+            if (senders[i] && senders[i].track && senders[i].track.kind === 'video') return senders[i];
+          }
+        } catch (e) {}
+        return null;
+      }
+      function applySenderParams(call) {
+        var s = findVideoSender(call);
+        if (!s || !s.getParameters || !s.setParameters) return false;
+        try {
+          var params = s.getParameters() || {};
+          if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+          var enc = params.encodings[0];
+          enc.maxBitrate = 1500000;
+          enc.maxFramerate = 30;
+          if (callOpt.steppedDown) enc.scaleResolutionDownBy = 1.5;
+          params.degradationPreference = 'maintain-framerate';
+          var r = s.setParameters(params);
+          if (r && typeof r.catch === 'function') r.catch(function () {});
+          return true;
+        } catch (e) { return false; }
+      }
+      function tuneAttempt(call) {
+        if (optCall !== call) return;
+        preferH264(call);
+        if (applySenderParams(call)) callOpt.tuned = true;
+      }
+      function pollCallStats(call) {
+        var s = findVideoSender(call);
+        if (!s || !s.getStats) return;
+        s.getStats().then(function (report) {
+          if (optCall !== call || callOpt.steppedDown) return;
+          var ob = null;
+          report.forEach(function (r) {
+            if (r && r.type === 'outbound-rtp' && (r.kind === 'video' || r.mediaType === 'video')) ob = r;
+          });
+          if (!ob) return;
+          callOpt.polls++;
+          var fps = (typeof ob.framesPerSecond === 'number') ? ob.framesPerSecond : null;
+          var dropped = (typeof ob.framesDropped === 'number') ? ob.framesDropped : null;
+          var sent = (typeof ob.framesSent === 'number') ? ob.framesSent : null;
+          var qlr = ob.qualityLimitationReason || 'none';
+          callOpt.history.push({ t: Date.now(), fps: fps, dropped: dropped, sent: sent, qlr: qlr });
+          if (callOpt.history.length > 12) callOpt.history.shift();
+          // No frames flowing at all (e.g. camera toggled off) is
+          // not strain: only judge polls where frames are moving.
+          var flowing = (sent === null || callOpt.lastSent === null) ? true : (sent > callOpt.lastSent);
+          var vote = false, why = null;
+          if (flowing && (qlr === 'cpu' || qlr === 'bandwidth')) {
+            vote = true; why = 'qualityLimitationReason=' + qlr;
+          } else if (flowing && fps !== null && fps < 18 && dropped !== null &&
+                     callOpt.lastDropped !== null && dropped > callOpt.lastDropped) {
+            vote = true; why = 'fps ' + fps + ' with growing framesDropped';
+          }
+          callOpt.strainStreak = vote ? callOpt.strainStreak + 1 : 0;
+          callOpt.lastFps = fps; callOpt.lastDropped = dropped; callOpt.lastSent = sent;
+          if (vote && callOpt.strainStreak >= 2) {
+            callOpt.steppedDown = true;
+            callOpt.stepDownReason = why;
+            callOpt.stepDownAt = new Date().toISOString();
+            applySenderParams(call); // scaleResolutionDownBy 1.5 now latched in
+            if (optStatsTimer) { clearInterval(optStatsTimer); optStatsTimer = 0; }
+          }
+        }).catch(function () {});
+      }
+      function startCallOpt(call) {
+        stopCallOpt();
+        optCall = call;
+        callOpt.tuned = false; callOpt.steppedDown = false;
+        callOpt.stepDownReason = null; callOpt.stepDownAt = null;
+        callOpt.polls = 0; callOpt.strainStreak = 0;
+        callOpt.lastFps = null; callOpt.lastDropped = null; callOpt.lastSent = null;
+        callOpt.history = [];
+        tuneAttempt(call);
+        var delays = [700, 1800, 3500];
+        for (var i = 0; i < delays.length; i++) {
+          (function (d) { optTuneTimers.push(setTimeout(function () { tuneAttempt(call); }, d)); })(delays[i]);
+        }
+        optStatsTimer = setInterval(function () { pollCallStats(call); }, 4000);
+      }
+      function stopCallOpt() {
+        optCall = null;
+        if (optStatsTimer) { clearInterval(optStatsTimer); optStatsTimer = 0; }
+        for (var i = 0; i < optTuneTimers.length; i++) clearTimeout(optTuneTimers[i]);
+        optTuneTimers = [];
+      }
+
+
+      function startCall() {
+        if (state !== 'idle') return;
+        hideError();
+        lastFailure = null;
+
+        if (typeof Peer === 'undefined') {
+          showError('The calling service didn\u2019t load. Check your internet connection, then tap Call Riley to try again.');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showError('This browser can\u2019t use the camera here. Try opening this page in Safari or Chrome, then tap Call Riley.');
+          return;
+        }
+
+        state = 'starting';
+        setStatus('Calling Riley\u2026', false);
+        showCallView();
+
+        // Capture capped at 720p30: plenty for this call, and the
+        // tablet at the other end is never handed more than that.
+        navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 30, max: 30 } }, audio: true })
+          .then(function (stream) {
+            if (state !== 'starting') {
+              // The call was cancelled while the camera was starting.
+              stream.getTracks().forEach(function (t) { t.stop(); });
+              return;
+            }
+            localStream = stream;
+            localVideo.srcObject = stream;
+
+            // Random ID: this side is just a caller; the fixed ID is
+            // Riley's. Default config = free PeerJS Cloud broker.
+            peer = new Peer();
+
+            peer.on('open', function () {
+              if (state !== 'starting') return;
+              state = 'calling';
+              mediaCall = peer.call(CALL_PEER_ID, localStream);
+
+              if (!mediaCall) { failCall('error'); return; }
+
+              startCallOpt(mediaCall);
+
+              mediaCall.on('stream', function (remoteStream) {
+                clearAnswerTimer();
+                remoteVideo.srcObject = remoteStream;
+                state = 'live';
+                setStatus('You\u2019re live with Riley', true);
+              });
+              mediaCall.on('close', function () {
+                if (state === 'live' || state === 'calling') cleanupCall();
+              });
+              mediaCall.on('error', function () {
+                if (state !== 'live') failCall('error');
+              });
+
+              // No answer within the window = the tablet isn't listening.
+              clearAnswerTimer();
+              answerTimer = setTimeout(function () {
+                if (state === 'calling') failCall('timeout');
+              }, ANSWER_TIMEOUT_MS);
+            });
+
+            peer.on('error', function (err) {
+              var type = err && err.type ? err.type : '';
+              if (type === 'peer-unavailable') {
+                // The broker says nobody is listening under that ID.
+                failCall('unavailable');
+              } else if (state === 'starting' || state === 'calling') {
+                failCall('error');
+              }
+            });
+            peer.on('disconnected', function () {
+              if (state === 'live') { try { peer.reconnect(); } catch (e) {} }
+            });
+          })
+          .catch(function () {
+            if (state === 'starting') {
+              state = 'idle';
+              showHomeView();
+              showError('The camera or microphone couldn\u2019t start. Allow camera and microphone access for this page, then tap Call Riley to try again.');
+            }
+          });
+      }
+
+      function endCall() {
+        // The only side that can hang up is this one.
+        cleanupCall();
+      }
+
+      callBtn.addEventListener('click', startCall);
+      endBtn.addEventListener('click', endCall);
+      muteBtn.addEventListener('click', toggleMute);
+      cameraBtn.addEventListener('click', toggleCamera);
+      speakerBtn.addEventListener('click', toggleSpeaker);
+
+      // Small test hook: lets a headless check confirm the target peer
+      // ID + state without a real camera. Harmless in normal use.
+      window.__PHONE__ = {
+        callPeerId: CALL_PEER_ID,
+        answerTimeoutMs: ANSWER_TIMEOUT_MS,
+        getState: function () { return state; },
+        hasPeer: function () { return !!peer; },
+        getLastFailure: function () { return lastFailure; },
+        isMuted: function () { return muted; },
+        isCameraOff: function () { return cameraOff; },
+        isSpeakerOff: function () { return speakerOff; },
+        getRemoteMuted: function () {
+          return remoteVideo ? remoteVideo.muted : null;
+        },
+        getAudioEnabled: function () {
+          if (!localStream) return null;
+          var tracks = localStream.getAudioTracks();
+          return tracks.length ? tracks[0].enabled : null;
+        },
+        getVideoEnabled: function () {
+          if (!localStream) return null;
+          var tracks = localStream.getVideoTracks();
+          return tracks.length ? tracks[0].enabled : null;
+        }
+      };
+    </script>
+  </body>
+</html>
